@@ -8,6 +8,8 @@ Agent skills in the [Agent Skills](https://agentskills.io) format, for Claude Co
 
 **[submit](skills/submit/SKILL.md)**: updates the branch from its base, trims the comments it adds, pushes, opens or updates the pull request, and watches the checks until they pass. It never merges.
 
+**[done](skills/done/SKILL.md)**: runs full-review, shows its report, applies the agent's own recommendations from it, and submits. Use it when you'd accept those recommendations; otherwise run full-review and submit separately.
+
 **[retro](skills/retro/SKILL.md)**: reads the past week of agent sessions in the repo and proposes what would make the next ones faster: tooling the agent should have found, a missing check or pointer, a line for the agent's instructions, and shorter ways to ask. Each suggestion cites its sessions. Run it weekly or after a hard session.
 
 **[dependency-update](skills/dependency-update/SKILL.md)**: updates every dependency to the newest version its `package.json` range allows, moves Node to the newest LTS, fixes what breaks, and reports what the ranges block.
