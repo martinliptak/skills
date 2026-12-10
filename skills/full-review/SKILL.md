@@ -5,7 +5,7 @@ description: Review the change as a stranger would — bugs, security holes, slo
 
 Review a change the way a maintainer would: fresh, with no memory of how it was built.
 
-You built this change, and a reviewer who shares your context inherits your blind spots. So the review itself runs in subagents that see only the diff, the task, and the conventions — **never pass them the conversation that produced the code**. You then check what they found and report it to the user.
+You built this change, and a reviewer who shares your context inherits your blind spots. So the review itself runs in subagents that see only the diff, the task, and the conventions, never the conversation that produced the code. You then check what they found and report it to the user.
 
 ## 1. Scope
 
@@ -31,13 +31,13 @@ Out of scope: formatting and anything a linter owns, and problems the diff didn'
 
 ## 4. Review
 
-Launch these six as parallel `general-purpose` subagents and wait for all of them (`run_in_background: false`). If your harness can't run subagents to completion within this turn, apply each area yourself instead, one after another.
+The review covers the six areas below. Split them across fresh subagents as the change needs: one reviewer for a small diff, several for a large one, divided by area or by part of the codebase. Wait for all of them before you report. If your harness can't run subagents to completion within this turn, apply each area yourself instead, one after another.
 
-Each gets the diff, the task, the conventions, the bar, and its area below. Each may read beyond the diff where it helps. Each returns short notes for you, not prose for the user: `file:line`, what's wrong, the evidence, a suggested fix. Only problems: what it checked and found fine stays out, and an area with nothing to report says so in one line.
+Each gets the diff, the task, the conventions, the bar, and the areas it covers. Each may read beyond the diff where it helps. Each returns short notes for you, not prose for the user: `file:line`, what's wrong, the evidence, a suggested fix. Only problems: what it checked and found fine stays out, and an area with nothing to report says so in one line.
 
 1. **Correctness** — what breaks at runtime by accident: edge cases, concurrency, retries. Look hardest at silent behavior change — what happens to existing data, callers, and users — and at checks that were silenced instead of answered: a `catch` that swallows, a `?? []` hiding a real null, a cast or `!` asserting away a case the type checker found, a default or optional parameter every caller already passes.
-2. **Security** — what breaks with an adversary: missing or wrong-subject authorization, injection, leaked secrets, user input steering a fetch, redirect, or file path, user data reaching logs or third parties. No entry point or user input means nothing to report.
-3. **Performance** — what gets slow or expensive as data grows: N+1 queries, unbounded reads, missing indexes, repeated or serial work, leaked handles. Name the size where it hurts. No data access or growing loops means nothing to report.
+2. **Security** — what breaks with an adversary. No entry point or user input means nothing to report.
+3. **Performance** — what gets slow or expensive as data grows. Name the size where it hurts. No data access or growing loops means nothing to report.
 4. **Structure** — conformance with the conventions, and with the neighboring code where they're silent. Quote a rule word for word before calling it broken. Read callers and neighbors: a responsibility in the wrong place only shows from outside the diff. Also: boundaries bypassed, leftovers nothing uses, unneeded or misplaced dependencies, comments the code no longer matches, and code smells the change introduces.
 5. **Gaps** — is the change whole, and only the change? Config that half-landed, a twin call site not updated, docs or copy describing the old behavior, hunks unrelated to the task.
 6. **Tests** — would the suite catch a break in this change? Either nothing exercises the new behavior, or a test exists that would still pass with the behavior broken: assertions on mocks instead of outcomes, a name the body doesn't test, an assertion weakened until it went green. Say how the code could break with the suite still green.
