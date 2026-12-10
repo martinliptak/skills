@@ -15,7 +15,7 @@ If you find no logs, read the current conversation and say the report covers onl
 
 ## 2. Read
 
-A week of logs doesn't fit one context. Fan the sessions out to subagents, giving each sections 3 and 4. Each returns short notes: every moment that cost time, tagged with session and timestamp, and phrases the user typed more than once. Each also notes anything a session got wrong that a person may act on, such as a false claim or a misleading file left behind. Merge them; a problem that recurs across sessions is one entry citing each.
+A week of logs usually doesn't fit one context. When it doesn't, fan the sessions out to subagents, giving each sections 3 and 4. Each returns short notes: every moment that cost time, tagged with session and timestamp, and phrases the user typed more than once. Each also notes anything a session got wrong that a person may act on, such as a false claim or a misleading file left behind. Merge them; a problem that recurs across sessions is one entry citing each.
 
 ## 3. The bar
 

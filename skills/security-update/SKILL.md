@@ -15,19 +15,19 @@ Run the project's package manager and `git` the way the repo requires — a cont
 
 ## 1. Preflight
 
-Read the audit **twice**, because one report cannot answer both questions the run asks.
+Read the audit twice, because one report cannot answer both questions the run asks.
 
 - **The working set** — the audit as the repo is configured (**pnpm:** `pnpm audit --json`). These are the advisories still awaiting a decision; everything already dismissed is filtered out. Triage operates on this.
 - **The full set** — the same audit with the ignore list emptied. Copy the manifest, the lockfile, and the workspace config into a temp directory, blank the ignore list in the copy, and audit there. This is the only way to see what is still in the tree behind the dismissals. Step 3 looks for cheap fixes across it, since a parent's range may have reached the fix since an advisory was dismissed, and step 4 prunes against it.
 
-Know which numbers come from where, or the two reports quietly contradict each other: in the JSON, `advisories` is **filtered** by the ignore list, while `metadata.vulnerabilities` is **not** — so a fully dismissed tree reports zero advisories and a nonzero metadata count. That is not a bug and not a clean run. Only the human-readable table annotates the difference, as `(N ignored)`.
+Know which numbers come from where, or the two reports quietly contradict each other: in the JSON, `advisories` is filtered by the ignore list, while `metadata.vulnerabilities` is not — so a fully dismissed tree reports zero advisories and a nonzero metadata count. That is not a bug and not a clean run. Only the human-readable table annotates the difference, as `(N ignored)`.
 
 Each advisory carries what triage needs:
 
 - `github_advisory_id`, `severity`, `title`, `url`
 - `vulnerable_versions` / `patched_versions` — semver ranges
 - `findings[].paths` — the full parent chain from the root, one entry per route into the tree
-- `findings[].dev` — **whether that route is a dev dependency.** Trust this. It is resolved from the manifests, not guessed from the lockfile, and it is the single most expensive thing to work out by hand.
+- `findings[].dev` — whether that route is a dev dependency. Trust this. It is resolved from the manifests, not guessed from the lockfile, and it is the single most expensive thing to work out by hand.
 
 An advisory whose findings are *all* `dev: true` is dev-only. One with any `dev: false` finding has a production route, and `paths` names it.
 
@@ -39,7 +39,7 @@ Don't take Node CVEs from `nodejs/security-wg`'s `vuln/core/index.json`: its upd
 
 **Other runtimes:** on Bun or Deno, read the runtime's own security advisories (typically on its GitHub repository) and triage them as Node CVEs. A runtime whose advisories can't be read lands in the report as a failure, never as "no CVEs".
 
-If the audit command fails — registry error, network, a malformed response — **stop and report the failure.** Never let an error read as "no vulnerabilities". Don't reach for `--ignore-registry-errors`; it turns exactly this case into a silent green.
+If the audit command fails — registry error, network, a malformed response — stop and report the failure. Never let an error read as "no vulnerabilities". Don't reach for `--ignore-registry-errors`; it turns exactly this case into a silent green.
 
 The Node check fails the same way: a fetch failure, or an index, schedule, or post that doesn't parse, stops the run. Have the check print what it found — for each pin, the missing security releases and their CVE ids, or `none` — and stop on output that isn't one of those. A comparison script that errors out prints neither, and a run that reads its silence as "no CVEs" misses the release entirely. A missing security release whose post can't be found still applies: report it as triage incomplete.
 
@@ -61,16 +61,16 @@ Node needs no re-resolution: a pin missing a security release is `fixable`, targ
 
 **Dismissals whose premise broke.** For each dismissed advisory still in the full set without a cheap fix, compare its ignore comment with its full-set findings. A comment that rests on the advisory being dev-only no longer holds once a finding is `dev: false`: remove the entry and triage the advisory with the rest.
 
-**Triage the rest with subagents.** What remains of the working set, plus any dismissal sent back, has no cheap fix. Group it by package (one package often has several advisories), then spawn one `general-purpose` subagent per package — in a single message so they run concurrently, at most ~5 at a time. Keep raw advisory JSON out of the main context: pass each subagent the fields it needs and have it return only a compact verdict.
+**Triage the rest with subagents.** What remains of the working set, plus any dismissal sent back, has no cheap fix. Group it by package (one package often has several advisories) and triage the packages in parallel subagents, split as you see fit. Keep raw advisory JSON out of the main context: pass each subagent the fields it needs and have it return only a compact verdict.
 
-Subagents share one working tree and **must never mutate it** — no lockfile edits, no `git checkout --` reverts; concurrent subagents clobber each other. Any hands-on verification (testing that a version actually resolves) happens in a temp directory holding copies of the manifest, the lockfile, and any workspace config, re-resolved there with a lockfile-only install (**pnpm:** `pnpm install --lockfile-only`).
+Subagents share one working tree and must never mutate it — no lockfile edits, no `git checkout --` reverts; concurrent subagents clobber each other. Any hands-on verification (testing that a version actually resolves) happens in a temp directory holding copies of the manifest, the lockfile, and any workspace config, re-resolved there with a lockfile-only install (**pnpm:** `pnpm install --lockfile-only`).
 
 Each subagent prompt must be self-contained — package, GHSA ids, severity, vulnerable and patched ranges, the `paths` and `dev` flags from the findings, the release-age threshold, and the fact that an in-range refresh does not fix it — and instruct it to determine:
 
 1. **Advisory type** — if the advisory is malware or a compromised/hijacked package, stop: verdict `malware`. Dev machines and CI run that code with credentials, so "dev-only" is no comfort here.
 2. **Production exploitability** — could the vulnerable code run in production? Start from the findings: all-`dev` means dev-only, and you are done. Otherwise take the `dev: false` paths and check whether the vulnerable function or feature is ever invoked on a production path (Grep the codebase; for a transitive dep, consider how its direct parent uses it). If not exploitable in production, stop here: verdict `not-exploitable`, with the justification and an explicit confidence call — clear-cut (dev-only chain, wrong platform, feature never used) vs uncertain ("probably not called" is not "not reachable").
 3. **Fix availability** (production-exploitable only) — does a version in `patched_versions` exist, and was it published before the release-age threshold?
-4. **Fix cost** — can it land as a bump of a direct dependency within its major? An `overrides` pin is not cheap — it's debt someone must clean up once the parent's range catches up — so it qualifies as a fix mechanism only for **high/critical** advisories (which, being production-exploitable, are the only kind that reach this step). An override-only fix for medium/low, or anything requiring a disruptive cascade (major bumps of direct deps, breaking peer changes), is `hard-fix`.
+4. **Fix cost** — can it land as a bump of a direct dependency within its major? An `overrides` pin is not cheap — it's debt someone must clean up once the parent's range catches up — so it qualifies as a fix mechanism only for high/critical advisories (which, being production-exploitable, are the only kind that reach this step). An override-only fix for medium/low, or anything requiring a disruptive cascade (major bumps of direct deps, breaking peer changes), is `hard-fix`.
 
 Verdicts (one per advisory):
 
@@ -99,14 +99,14 @@ audit:
 ```
 
 - `malware` → never dismiss, regardless of severity or reachability. Report prominently as needing attention.
-- `not-exploitable` → add to the ignore list with the justification. For **high/critical** severity, only when the evidence is clear-cut; if the justification carries any uncertainty, report instead.
-- `hard-fix` + severity **medium/low** → add to the ignore list, comment describing the cascade the fix would require and why the risk is acceptable.
-- `hard-fix` + severity **high/critical** → never dismiss. Report prominently as needing attention.
+- `not-exploitable` → add to the ignore list with the justification. For high/critical severity, only when the evidence is clear-cut; if the justification carries any uncertainty, report instead.
+- `hard-fix` + severity medium/low → add to the ignore list, comment describing the cascade the fix would require and why the risk is acceptable.
+- `hard-fix` + severity high/critical → never dismiss. Report prominently as needing attention.
 - `fixable` → apply it (step 5). If the advisory was dismissed, remove its ignore entry too.
 - Node `hard-fix` → never dismiss; there is no list to hold it. Report high/critical as needing attention, medium/low as deferred.
 - `pr-open`, `too-new`, `no-fix` → no action; report only. Never ignore-list these — the list is for decisions, and an entry here would suppress the advisory permanently instead of letting the next run pick up the fix.
 
-Prune as well as add, and prune against the **full set** from step 1 — never against the working set. An ignore entry is stale when its GHSA is absent from the full set: the advisory is gone from the tree, usually because a dependency update moved a parent forward. Remove those too.
+Prune as well as add, and prune against the full set from step 1 — never against the working set. An ignore entry is stale when its GHSA is absent from the full set: the advisory is gone from the tree, usually because a dependency update moved a parent forward. Remove those too.
 
 Prune the overrides this skill added the same way — nothing else is guaranteed to, and an override left behind pins a package long after its parent has moved past the fix. An override is this skill's when its comment names an advisory; leave any other override alone. For each one: remove it, re-resolve with a lockfile-only install (**pnpm:** `pnpm install --lockfile-only`; a plain install does not re-resolve after an overrides change), and check the resolved version in the lockfile. If it still satisfies the advisory's patched range, the parent has caught up: keep the removal. Otherwise restore the override.
 
