@@ -6,9 +6,11 @@ Agent skills in the [Agent Skills](https://agentskills.io) format, for Claude Co
 
 **[full-review](skills/full-review/SKILL.md)**: subagents that haven't seen the conversation review the branch for bugs, security holes, slow paths, convention violations, gaps, and untested behavior. Your agent then says which findings it agrees with, which are tradeoffs, and which are wrong.
 
-**[submit](skills/submit/SKILL.md)**: updates the branch from its base, trims the comments it adds, pushes, opens or updates the pull request, and watches the checks until they pass. It never merges.
+**[submit](skills/submit/SKILL.md)**: updates the branch from its base, trims the comments it adds, pushes, opens or updates the pull request, and watches the checks until they pass. It never merges. It needs walkthrough installed.
 
-**[done](skills/done/SKILL.md)**: runs full-review, shows its report, applies the agent's own recommendations from it, and submits. Use it when you'd accept those recommendations; otherwise run full-review and submit separately.
+**[walkthrough](skills/walkthrough/SKILL.md)**: walks you through the branch's change in reading order, with a call tree, diff sketch, or diagram where one helps, and says why each choice beat the alternatives. submit writes the pull request's Approach section this way.
+
+**[done](skills/done/SKILL.md)**: runs full-review, applies the agent's own recommendations from it, and submits. It ends with the walkthrough, the review report, and the pull request. Use it when you'd accept those recommendations; otherwise run full-review and submit separately.
 
 **[retro](skills/retro/SKILL.md)**: reads the past week of agent sessions in the repo and proposes what would make the next ones faster: tooling the agent should have found, a missing check or pointer, a line for the agent's instructions, and shorter ways to ask. Each suggestion cites its sessions. Run it weekly or after a hard session.
 
