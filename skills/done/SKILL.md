@@ -7,7 +7,7 @@ Run `full-review`, print its report in full, fix per your recommendations, then 
 
 Only the last message may be visible, so make it, in this order and despite `submit`'s "nothing before or after it":
 
-1. The pull request's Approach section, unchanged, under a `## Walkthrough` heading.
+1. The walkthrough under a `## Walkthrough` heading: the pull request's Approach section, unchanged, or if it has none, one written as the `walkthrough` skill describes.
 2. The review report, unchanged.
 3. One line on what you fixed and skipped.
 4. `submit`'s report.
