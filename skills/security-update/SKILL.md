@@ -26,7 +26,8 @@ Run the package manager and `git` the way the repo's `CLAUDE.md`/`AGENTS.md` say
 | `hard-fix` (needs a major bump or other disruptive cascade), medium/low | Ignore-list it, describing the cascade and why the risk is acceptable |
 | `hard-fix`, high/critical | Report under Needs attention |
 | `malware` | Report under Needs attention |
-| `too-new`, `no-fix`, `pr-open` (an open PR already fixes it) | Report under Deferred, or Needs attention if high/critical |
+| `too-new`, `no-fix` | Report under Deferred, or Needs attention if high/critical |
+| `pr-open` (an open PR already fixes it) | Report under Deferred |
 | Node pin missing a security release | `fixable`: move to the line's newest release |
 | Node pin on an end-of-life line | `hard-fix`, high severity: changing lines is beyond this skill |
 
