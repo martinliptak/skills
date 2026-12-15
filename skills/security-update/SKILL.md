@@ -7,13 +7,13 @@ Resolve every vulnerability the package manager's audit reports, and every CVE i
 
 The whole output is a diff. Dismissals are entries in the audit ignore list, and fixes are lockfile, manifest, override and Node pin changes. Nothing carries over between runs except what is in the tree. Node has no ignore list: a Node CVE is fixed or reported, never dismissed.
 
-Run the package manager the way the repo's `CLAUDE.md`/`AGENTS.md` says (container prefix, wrapper script), and tell every subagent the same. The commands below are pnpm's. On npm or yarn, find the equivalent; the traps usually exist there too.
+Run the package manager and `git` the way the repo's `CLAUDE.md`/`AGENTS.md` says (container prefix, wrapper script), and tell every subagent the same. The commands below are pnpm's. On npm or yarn, find the equivalent; the traps usually exist there too.
 
 ## Policy
 
 - **Cheap fixes are always taken**, whatever the severity or reach: an in-range refresh of a package, or the newest release on the pinned Node line. Working out reachability costs more than such a fix and goes stale.
 - **Everything else is triaged for production exploitability.** Fix the exploitable ones where the cost is justified; dismiss the rest with a reason.
-- **Malware or compromised-package advisories are never dismissed.** Dev machines and CI run that code with credentials, so dev-only is no comfort.
+- **Malware or compromised-package advisories are never dismissed**, and are reported even when fixed. Dev machines and CI run that code with credentials, so dev-only is no comfort.
 - **High/critical advisories are never dismissed on uncertain reasoning.** "Probably not called" is not "not reachable". Report them instead.
 - **An override is debt**, not a cheap fix. Use one only for a high/critical, production-exploitable advisory with no other fix, and comment it with the advisory and its removal condition: the parent's own range reaching the fix.
 - **The ignore list holds decisions only.** Never list an advisory whose fix is merely too new, has no fix yet, or has an open PR: the entry would hide it after the fix arrives.
@@ -23,17 +23,17 @@ Run the package manager the way the repo's `CLAUDE.md`/`AGENTS.md` says (contain
 | `fixable` (fix exists, old enough, cheap enough) | Apply it; drop its ignore entry if it had one |
 | `not-exploitable`, medium/low, or high/critical with clear-cut evidence | Ignore-list it with the justification |
 | `not-exploitable`, high/critical, uncertain | Report under Needs attention |
-| `hard-fix` (needs a disruptive cascade), medium/low | Ignore-list it, describing the cascade and why the risk is acceptable |
+| `hard-fix` (needs a major bump or other disruptive cascade), medium/low | Ignore-list it, describing the cascade and why the risk is acceptable |
 | `hard-fix`, high/critical | Report under Needs attention |
 | `malware` | Report under Needs attention |
-| `too-new`, `no-fix`, `pr-open` | Report under Deferred, or Needs attention if high/critical |
+| `too-new`, `no-fix`, `pr-open` (an open PR already fixes it) | Report under Deferred, or Needs attention if high/critical |
 | Node pin missing a security release | `fixable`: move to the line's newest release |
 | Node pin on an end-of-life line | `hard-fix`, high severity: changing lines is beyond this skill |
 
 ## 1. Read the audit twice
 
 - **Working set:** `pnpm audit --json` as configured. The advisories still awaiting a decision.
-- **Full set:** the same audit on a temp copy of the manifest, lockfile and workspace config with the ignore list emptied. The only view of what sits behind the dismissals. Cheap fixes and pruning run against it.
+- **Full set:** the same audit on a temp copy of the manifest, lockfile and workspace config with the ignore list emptied. The only view of what sits behind the dismissals. Cheap fixes and pruning run against it, even when the working set is empty.
 
 In the JSON, `advisories` is filtered by the ignore list but `metadata.vulnerabilities` is not, so a fully dismissed tree shows zero advisories and a nonzero count. That is neither a bug nor a clean run.
 
@@ -43,7 +43,7 @@ If the audit fails, stop and report it. Never let an error read as "no vulnerabi
 
 ## 2. Check Node
 
-Find every Node pin: version files, `devEngines`/`volta`/`engines` fields, `FROM node:` lines, CI `node-version`. Compare each with `https://nodejs.org/dist/index.json`: a pin misses a security release when a newer release on its major line is marked `security: true`. Take the CVEs from that release's post, linked from `https://nodejs.org/en/feed/vulnerability.xml`. A pin that skipped several security releases collects the CVEs of each.
+Find every Node pin: version files, `devEngines`/`volta`/`engines` fields, `FROM node:` lines, CI `node-version`. Compare each with `https://nodejs.org/dist/index.json`: a pin misses a security release when a newer release on its major line is marked `security: true`. Take the CVEs that affect the pin's line from that release's post, linked from `https://nodejs.org/en/feed/vulnerability.xml`. A pin that skipped several security releases collects the CVEs of each.
 
 A line past its `end` date in `https://raw.githubusercontent.com/nodejs/Release/main/schedule.json` gets no more security releases, so the index never shows one missing, yet every security release affects it.
 
@@ -85,7 +85,7 @@ audit:
 - **In-range fix:** `pnpm update --depth 9999 <pkg>`. Plain `pnpm update` defaults to `--depth 0` and silently skips transitive packages.
 - **Direct dependency beyond its range:** bump it in `package.json`.
 - **Override:** pnpm ≥11 keeps them in `pnpm-workspace.yaml`. `pnpm install`, even with `--force`, does not re-resolve after an overrides change; run `pnpm install --lockfile-only`, then `pnpm install`.
-- **Node:** move every pin, keeping image suffixes such as `-bookworm`. Rebuild what runs on the old runtime as the repo's instructions say; where they reserve restarts to the user, let CI verify the new runtime and note the pending rebuild. If production takes Node from outside the repo, add a `## Deploy checklist`.
+- **Node:** move every pin, keeping image suffixes such as `-bookworm`; `@types/node` stays. Rebuild what runs on the old runtime, reinstalling dependencies (native modules are built per Node ABI), as the repo's instructions say; where they reserve restarts to the user, let CI verify the new runtime and note the pending rebuild. If production takes Node from outside the repo, add a `## Deploy checklist`.
 
 Then verify:
 
