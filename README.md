@@ -6,7 +6,7 @@ Agent skills in the [Agent Skills](https://agentskills.io) format, for Claude Co
 
 **[full-review](skills/full-review/SKILL.md)**: subagents that haven't seen the conversation review the branch for bugs, security holes, slow paths, convention violations, gaps, and untested behavior. Your agent then says which findings it agrees with, which are tradeoffs, and which are wrong.
 
-**[submit](skills/submit/SKILL.md)**: updates the branch from its base, trims the comments it adds, pushes, opens or updates the pull request, and watches the checks until they pass. It never merges. It needs walkthrough installed.
+**[submit](skills/submit/SKILL.md)**: updates the branch from its base, trims the comments it adds, pushes, opens or updates the pull request, watches the checks until they pass, then watches for the merge and runs the project's after-merge steps, if it has any. It never merges. It needs walkthrough installed.
 
 **[walkthrough](skills/walkthrough/SKILL.md)**: walks you through the branch's change in reading order, with a call tree, diff sketch, or diagram where one helps, and says why each choice beat the alternatives. submit writes the pull request's Approach section this way.
 
