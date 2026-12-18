@@ -58,12 +58,12 @@ The base is the remote branch this one would merge into (`origin/main`), not the
    - Failed because of the branch: fix the cause, push, and start the checks watch again; never loosen a check. Say what failed and what you fixed.
    - Failed for another reason: start the merge watch, then reply `<check> fails because <cause>.`
 
-8. **Watch for the merge** in a background command that exits when the pull request is merged or closed, such as `until gh pr view <number> --json state -q .state | grep -xE 'MERGED|CLOSED'; do sleep 60; done`, which prints the state it ends on. A failed `gh` call keeps it waiting instead of ending it. Give it the longest time limit your agent allows, since each restart wakes you. Run one merge watch per pull request; if one is already running, leave it. If your agent can't run background commands, skip this step.
+8. **Watch for the merge** in a background command that exits when the pull request is merged or closed, such as `until gh pr view <number> --json state -q .state | grep -xE 'MERGED|CLOSED'; do sleep 60; done`, which prints the state it ends on. A failed `gh` call keeps it waiting instead of ending it. Give it the longest time limit your agent allows; when that runs out, stop watching. Run one merge watch per pull request; if one is already running, leave it. If your agent can't run background commands, skip this step.
 
    When it exits:
 
    - Merged: if the project's instructions say what to do after a pull request merges, do it and report as they say. Otherwise reply `Merged [#143](url).`
    - Closed: `[#143](url) was closed without merging.`
-   - Stopped without printing a state, such as on a time limit: run `gh pr view <number> --json state` once. If it fails, say why in one line. If the pull request is still open, start the watch again without a reply.
+   - Stopped without printing a state, such as on a time limit: run `gh pr view <number> --json state` once. If it fails, say why in one line. If the pull request is still open, reply `Stopped watching [#143](url); it's still open.`
 
    If you learn of the merge another way first, stop the watch, so the after-merge work runs once.
