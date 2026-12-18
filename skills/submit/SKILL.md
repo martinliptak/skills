@@ -1,6 +1,6 @@
 ---
 name: submit
-description: Bring the branch up to date with its base, trim the comments it adds, push, open or update the pull request, and watch the checks until they pass. Use when the branch is ready for review. It never merges.
+description: Bring the branch up to date with its base, trim the comments it adds, push, open or update the pull request, watch the checks until they pass, then watch for the merge and run the project's after-merge steps, if it has any. Use when the branch is ready for review. It never merges.
 ---
 
 Take a finished branch to a pull request. Never merge it, and never push to the base branch.
@@ -52,8 +52,18 @@ The base is the remote branch this one would merge into (`origin/main`), not the
    - **Checks:** `running.`, or the outcome if you watched in the foreground.
    - **Test Plan** and **Deploy Steps**: copied in full from the pull request body as plain bullets, without the checkboxes. Leave out a section the pull request doesn't have.
 
-7. **When a background watch exits**, reply with one line and nothing else:
+7. **When the checks watch exits**, reply with one line and nothing else:
 
-   - Passed: `Checks passed on [#143](url).`
-   - Failed because of the branch: fix the cause, push, and start the watch again; never loosen a check. Say what failed and what you fixed.
-   - Failed for another reason: `<check> fails because <cause>.`
+   - Passed: start the merge watch, then reply `Checks passed on [#143](url).`
+   - Failed because of the branch: fix the cause, push, and start the checks watch again; never loosen a check. Say what failed and what you fixed.
+   - Failed for another reason: start the merge watch, then reply `<check> fails because <cause>.`
+
+8. **Watch for the merge** in a background command that exits when the pull request is merged or closed, such as `until gh pr view <number> --json state -q .state | grep -xE 'MERGED|CLOSED'; do sleep 60; done`, which prints the state it ends on. A failed `gh` call keeps it waiting instead of ending it. Give it the longest time limit your agent allows, since each restart wakes you. Run one merge watch per pull request; if one is already running, leave it. If your agent can't run background commands, skip this step.
+
+   When it exits:
+
+   - Merged: if the project's instructions say what to do after a pull request merges, do it and report as they say. Otherwise reply `Merged [#143](url).`
+   - Closed: `[#143](url) was closed without merging.`
+   - Stopped without printing a state, such as on a time limit: run `gh pr view <number> --json state` once. If it fails, say why in one line. If the pull request is still open, start the watch again without a reply.
+
+   If you learn of the merge another way first, stop the watch, so the after-merge work runs once.
