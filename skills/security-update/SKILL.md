@@ -44,7 +44,12 @@ If the audit fails, stop and report it. Never let an error read as "no vulnerabi
 
 ## 2. Check Node
 
-Find every Node pin: version files, `devEngines`/`volta`/`engines` fields, `FROM node:` lines, CI `node-version`. Compare each with `https://nodejs.org/dist/index.json`: a pin misses a security release when a newer release on its major line is marked `security: true`. Take the CVEs that affect the pin's line from that release's post, linked from `https://nodejs.org/en/feed/vulnerability.xml`. A pin that skipped several security releases collects the CVEs of each.
+Find every Node pin: version files, `devEngines`/`volta`/`engines` fields, `FROM node:` lines, CI `node-version`. A pin misses a security fix when either source shows a newer fixed release on its major line:
+
+- `https://nodejs.org/dist/index.json` marks the release `security: true`;
+- a post in `https://nodejs.org/en/feed/vulnerability.xml` names it as the fix. Node sometimes ships a fix as a regular release and announces it afterwards, and the index keeps that release `security: false`. Read every post published on or after the pin's release date.
+
+Take the CVEs that affect the pin's line from the posts. A pin that skipped several security fixes collects the CVEs of each.
 
 A line past its `end` date in `https://raw.githubusercontent.com/nodejs/Release/main/schedule.json` gets no more security releases, so the index never shows one missing, yet every security release affects it.
 
