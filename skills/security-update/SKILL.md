@@ -103,6 +103,8 @@ Then verify:
 
 Use this format and nothing else: no test plan, no release notes. The only addition is a `## Deploy checklist` when a Node fix needs one. Omit empty sections.
 
+Report only what changed or needs a decision, here and in every message about the run. A Node pin that stays put and dismissals that still hold go unmentioned. A failed check is always reported.
+
 ```markdown
 ## Fixed
 
@@ -137,7 +139,7 @@ no-fix, and medium/low Node hard-fix.>
 ## Verification
 
 - Resolved in the lockfile: <pkg> <old> → <new>, …
-- Node pins: <old> → <new>; no security release on the line is missing.
+- Node pins (only if moved): <old> → <new>.
 - Audit re-run: <N> remaining, <M> ignored.
 - Install clean; check and test scripts pass.
 ```
